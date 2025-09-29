@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>ToDo App</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f4f7fa;
+            margin: 0;
+            padding: 20px;
+        }
+
+        h1 {
+            text-align: center;
+            color: #333;
+        }
+
+        form {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        input {
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 14px;
+        }
+
+        button {
+            padding: 10px 16px;
+            border: none;
+            background: #4CAF50;
+            color: white;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+
+        button:hover {
+            background: #45a049;
+        }
+
+        ul {
+            list-style: none;
+            padding: 0;
+            max-width: 600px;
+            margin: auto;
+        }
+
+        li {
+            background: white;
+            margin: 10px 0;
+            padding: 15px;
+            border-radius: 8px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+
+        li b {
+            font-size: 16px;
+            color: #333;
+        }
+
+        li small {
+            color: #777;
+            font-size: 12px;
+        }
+
+        li button {
+            background: #e74c3c;
+            margin-top: 8px;
+        }
+
+        li button:hover {
+            background: #c0392b;
+        }
+    </style>
+</head>
+<body>
+    <h1>My ToDo List</h1>
+
+    <!-- Форма добавления -->
+    <form id="addForm">
+        <input type="text" id="title" placeholder="Title" required>
+        <input type="text" id="description" placeholder="Description">
+        <button type="submit">Add</button>
+    </form>
+
+    <h2 style="text-align:center; color:#444;">Tasks:</h2>
+    <ul id="todoList"></ul>
+
+    <script>
+        const API_URL = "http://127.0.0.1:8000/api/v1/list/";
+
+        // Получить все задачи
+        function loadTodos() {
+            fetch(API_URL)
+                .then(res => res.json())
+                .then(data => {
+                    const list = document.getElementById("todoList");
+                    list.innerHTML = "";
+                    data.forEach(todo => {
+                        let li = document.createElement("li");
+                        li.innerHTML = `
+                            <b>${todo.title}</b> - ${todo.description || ""}
+                            <br>
+                            <small>Создано: ${new Date(todo.created_at).toLocaleString()}</small>
+                            <br>
+                            <button onclick="deleteTodo(${todo.id})">Delete</button>
+                        `;
+                        list.appendChild(li);
+                    });
+                });
+        }
+
+        // Добавить задачу
+        document.getElementById("addForm").addEventListener("submit", function(e) {
+            e.preventDefault();
+
+            fetch(API_URL, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    title: document.getElementById("title").value,
+                    description: document.getElementById("description").value
+                })
+            })
+            .then(res => res.json())
+            .then(() => {
+                loadTodos();
+                document.getElementById("addForm").reset();
+            });
+        });
+
+        // Удалить задачу
+        function deleteTodo(id) {
+            fetch(API_URL + id + "/", {
+                method: "DELETE"
+            })
+            .then(() => loadTodos());
+        }
+
+        // Загружаем список при открытии
+        loadTodos();
+    </script>
+</body>
+</html>
